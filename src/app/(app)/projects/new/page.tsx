@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { RepoPicker } from "@/components/projects/repo-picker";
 import { ZipUploadForm } from "@/components/projects/zip-upload-form";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -8,8 +9,10 @@ import { prisma } from "@/lib/db";
 import { listGitHubRepos } from "@/lib/github";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
+import { connection } from "next/server";
 
-export default async function NewProjectPage() {
+async function NewProjectContent() {
+  await connection();
   const session = await auth();
   if (!session?.user) return null;
 
@@ -97,5 +100,21 @@ export default async function NewProjectPage() {
         <ZipUploadForm />
       </section>
     </main>
+  );
+}
+
+export default function NewProjectPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="app-page app-page-narrow">
+          <p className="text-sm text-[color:var(--app-muted)]" role="status">
+            Preparing repository picker…
+          </p>
+        </main>
+      }
+    >
+      <NewProjectContent />
+    </Suspense>
   );
 }

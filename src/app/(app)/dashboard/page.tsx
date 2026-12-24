@@ -1,8 +1,10 @@
+import { Suspense } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
+import { connection } from "next/server";
 
 function statusClass(status: string) {
   if (status === "completed") return "app-status-completed";
@@ -10,7 +12,8 @@ function statusClass(status: string) {
   return "app-status-processing";
 }
 
-export default async function DashboardPage() {
+async function DashboardContent() {
+  await connection();
   const session = await auth();
   if (!session?.user) return null;
 
@@ -127,5 +130,21 @@ export default async function DashboardPage() {
         </section>
       )}
     </main>
+  );
+}
+
+export default function DashboardPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="app-page">
+          <p className="text-sm text-[color:var(--app-muted)]" role="status">
+            Loading your workspace…
+          </p>
+        </main>
+      }
+    >
+      <DashboardContent />
+    </Suspense>
   );
 }
